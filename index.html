@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8edda">
+<title>午餐探店猜謎</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:20px 14px;background:#f8edda;color:#28211c;font:1rem/1.6 system-ui,sans-serif}
+main{width:min(100%,540px);padding:clamp(20px,6vw,38px);background:#fffaf1;border:2px solid #35251d;border-radius:24px;box-shadow:6px 7px #35251d}
+header{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700;color:#684331;font-size:.9rem}
+.tag{padding:3px 10px;border-radius:100px;background:#f4dfbe}h1{margin:.45em 0 .2em;font-size:clamp(1.65rem,7vw,2.5rem);line-height:1.2}h2{font-size:1.25rem;margin:.75em 0}p{margin:.6em 0 1em}button{width:100%;min-height:48px;border:2px solid #35251d;border-radius:12px;text-align:left;background:#fffdf7;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:9px 14px}button:focus-visible{outline:3px solid #2459a8;outline-offset:3px}button:not(:disabled):hover{background:#f5e3c6}button:disabled{cursor:default}button.primary{background:#9c3b20;color:white;text-align:center}button.primary:hover{background:#773016}.choices{display:grid;gap:8px}button.correct{background:#d6edda}button.wrong{background:#f5d4cb}#feedback{min-height:1.6em;margin:.6em 0;font-weight:700}progress{width:100%;height:10px;accent-color:#9c3b20}#view{overflow-wrap:anywhere}.score{font-size:2.3rem;font-weight:800;margin:.1em 0}
+</style>
+</head>
+<body>
+<main>
+<header><span class="tag">🍽️ 午餐小遊戲</span><span>黎明新村篇</span></header>
+<h1>午餐探店猜謎</h1>
+<section id="view" aria-label="遊戲"></section>
+<noscript>請啟用 JavaScript 後重新開啟網頁。</noscript>
+</main>
+<script>
+const questions = [
+  { clue: '我有兩根指針，卻不會縫衣服；穿著木頭外衣，提醒你現在幾點。我是什麼？', answers: ['木鐘', '檯燈', '木相框'], correct: 0 },
+  { clue: '我有四條腿，卻從來不走路；穿一身橘色，專門讓人坐下歇腳。我是什麼？', answers: ['餐桌', '橘色老椅', '木櫃'], correct: 1 },
+  { clue: '我在黎明新村。招牌有四個字：前兩字形容打扮得很亮眼，後兩字是一個長壽的年紀。猜猜中午吃的是哪家？', answers: ['百歲食堂', '華麗午餐', '華麗百歲'], correct: 2 }
+];
+const view = document.getElementById('view');
+let i = 0, score = 0, answered = false;
+function add(tag, value, className) {
+  const el = document.createElement(tag);
+  if (value) el.textContent = value;
+  if (className) el.className = className;
+  view.append(el);
+  return el;
+}
+function title(value, focus) {
+  const heading = add('h2', value);
+  heading.tabIndex = -1;
+  if (focus) heading.focus();
+}
+function primary(value, action) {
+  const btn = add('button', value, 'primary');
+  btn.type = 'button';
+  btn.addEventListener('click', action);
+  return btn;
+}
+function start() {
+  i = score = 0;
+  question();
+}
+function question() {
+  answered = false;
+  const q = questions[i];
+  view.replaceChildren();
+  title('第 ' + (i + 1) + ' / ' + questions.length + ' 題', true);
+  const progress = add('progress');
+  progress.max = questions.length;
+  progress.value = i;
+  progress.setAttribute('aria-label', '已完成題數');
+  add('p', q.clue);
+  const choices = add('div', '', 'choices');
+  const buttons = q.answers.map((label, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    choices.append(button);
+    button.addEventListener('click', () => choose(index));
+    return button;
+  });
+  const feedback = add('p');
+  feedback.id = 'feedback';
+  feedback.setAttribute('role', 'status');
+  const next = primary(i + 1 === questions.length ? '看結果' : '下一題', () => {
+    if (!answered) return;
+    i++;
+    if (i < questions.length) question(); else result();
+  });
+  next.hidden = true;
+  function choose(index) {
+    if (answered) return;
+    answered = true;
+    const right = index === q.correct;
+    if (right) score++;
+    buttons.forEach(button => { button.disabled = true; });
+    buttons[q.correct].classList.add('correct');
+    if (!right) buttons[index].classList.add('wrong');
+    feedback.textContent = right ? '✓ 答對了！' : '正確答案是：' + q.answers[q.correct];
+    progress.value = i + 1;
+    next.hidden = false;
+    next.focus();
+  }
+}
+function result() {
+  view.replaceChildren();
+  title(score === questions.length ? '🏆 探店觀察王' : score === 2 ? '👀 眼尖食客' : '📸 再翻一次照片', true);
+  add('p', score + ' / ' + questions.length + ' 分', 'score');
+  primary('再玩一次', start);
+}
+add('p', '從中午探店的細節猜答案。三題選擇題，每答對一題得 1 分。');
+primary('開始猜謎', start);
+</script>
+</body>
+</html>
